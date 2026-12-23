@@ -3,6 +3,7 @@
  */
 package icc.pap.u4.proyecto;
 
+import java.math.BigDecimal;
 import java.sql.*;
 
 import icc.pap.u4.proyecto.config.Conexion;
@@ -15,7 +16,81 @@ public class App {
             case "1" -> runEjemplo1();
             case "2" -> runEjemplo2();
             case "3" -> runEjemplo3();
-            default -> throw new IllegalArgumentException("Elige 1, 2 o 3");
+            case "4" -> runEjemplo4();
+            case "5" -> runEjemplo5();
+            case "6" -> runEjemplo6("Tecnologia");
+            default -> throw new IllegalArgumentException("Elige 1, 2, 3, 4, 5 o 6");
+        }
+    }
+
+    private static void runEjemplo6(String nombre) throws SQLException {
+        System.out.println("Ejemplo 6 - Inserción parametrizada");
+
+        String sql = """
+            INSERT INTO categoria(nombre)
+            VALUES(?)
+        """;
+
+        try (Connection c = Conexion.abrir();
+                PreparedStatement p = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            p.setString(1, nombre);
+            int filas = p.executeUpdate();
+            System.out.println("Filas insertadas: " + filas);
+
+            try (ResultSet keys = p.getGeneratedKeys()) {
+                if (keys.next()) {
+                    System.out.println("ID generado: " + keys.getInt(1));
+                }
+            }
+        }
+    }
+
+    private static void runEjemplo5() throws SQLException {
+        System.out.println("Ejemplo 5 - Insertar producto");
+        String sql = """
+            INSERT INTO producto(codigo, nombre, precio, stock, categoria_id)
+            VALUES(?, ?, ?, ?, ?)
+        """;
+        try (Connection c = Conexion.abrir();
+                PreparedStatement p = c.prepareStatement(sql)) {
+            p.setString(1, "P005");
+            p.setString(2, "Regla");
+            p.setBigDecimal(3, new BigDecimal("0.45"));
+            p.setInt(4, 49);
+            p.setInt(5, 1);
+
+            int filas = p.executeUpdate();
+            System.out.println("Filas insertadas " + filas);
+        }
+    }
+
+    private static void runEjemplo4() throws SQLException {
+        System.out.println("Ejemplo 4 - Consulta parametrizada");
+        String nombre = "Lápiz";
+        double precio = 0.50;
+
+        String consultaSql = """
+            SELECT p.codigo, p.nombre, p.precio
+            FROM producto p
+            WHERE p.nombre = ?
+            AND p.precio > ?;
+        """;
+
+        // Adicionar los parametros a la consulta
+        try (Connection c = Conexion.abrir();
+                PreparedStatement p = c.prepareStatement(consultaSql)) {
+            p.setString(1, nombre);
+            p.setDouble(2, precio);
+
+            try (ResultSet r = p.executeQuery()) {
+                while (r.next()) {
+                    System.out.println(
+                        r.getString("codigo") + " - " +
+                        r.getBigDecimal("precio") + " - " +
+                        r.getString("nombre")
+                    );
+                }
+            }
         }
     }
 
